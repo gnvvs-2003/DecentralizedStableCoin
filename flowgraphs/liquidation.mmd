@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant L as Liquidator
+    participant E as DSCEngine
+    participant U as Insolvent User
+    participant D as DSC Token
+    participant C as Collateral Token
+
+    L->>E: liquidate(User, DebtAmount)
+    E->>E: Check HF < 1
+
+    L->>D: transferFrom(Liquidator, Engine, DebtAmount)
+    E->>D: burn(DebtAmount)
+
+    E->>C: transfer(Liquidator, Collateral + 10% Bonus)
+    Note right of E: User debt reduced

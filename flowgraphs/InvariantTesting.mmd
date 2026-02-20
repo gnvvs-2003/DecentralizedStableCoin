@@ -1,0 +1,7 @@
+graph LR
+    Fuzzer[Foundry Fuzzer] -->|Random Inputs| Handler[Handler.t.sol]
+    Handler -->|Validates & Bounds| Engine[DSCEngine]
+    Engine -->|Results| Invariant[Invariants.t.sol]
+    Invariant -->|Checks| Asset{Collateral >= Supply?}
+    Asset -- Yes --> Pass[Test Pass]
+    Asset -- No --> Fail[Invariant Broken]

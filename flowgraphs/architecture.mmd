@@ -1,0 +1,21 @@
+graph TD
+    User([User])
+    
+    subgraph Core_Protocol
+        Engine[DSCEngine.sol]
+        DSC[DecentralizedStableCoin.sol]
+        Lib[OracleLib.sol]
+    end
+
+    subgraph External_Dependencies
+        Chainlink[Chainlink Price Feeds]
+        WETH[WETH ERC20]
+        WBTC[WBTC ERC20]
+    end
+
+    User -->|Deposits / Mints / Redeems| Engine
+    Engine -->|Owns / Mints / Burns| DSC
+    Engine -->|Uses| Lib
+    Lib -->|Checks for Stale Data| Chainlink
+    Engine -->|Transfers| WETH
+    Engine -->|Transfers| WBTC

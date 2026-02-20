@@ -1,0 +1,85 @@
+graph TD
+    User([User])
+    
+    subgraph Core_Protocol
+        Engine[DSCEngine.sol]
+        DSC[DecentralizedStableCoin.sol]
+        Lib[OracleLib.sol]
+    end
+
+    subgraph External_Dependencies
+        Chainlink[Chainlink Price Feeds]
+        WETH[WETH ERC20]
+        WBTC[WBTC ERC20]
+    end
+
+    User -->|Deposits / Mints / Redeems| Engine
+    Engine -->|Owns / Mints / Burns| DSC
+    Engine -->|Uses| Lib
+    Lib -->|Checks for Stale Data| Chainlink
+    Engine -->|Transfers| WETH
+    Engine -->|Transfers| WBTC
+
+sequenceDiagram
+    participant U as User
+    participant E as DSCEngine
+    participant O as OracleLib
+    participant C as Chainlink
+    participant D as DSC Token
+
+    U->>E: depositCollateral(WETH, 1 ETH)
+    E->>E: Update user balance
+
+    U->>E: mintDsc(1000)
+    E->>O: staleCheckLatestRoundData()
+    O->>C: latestRoundData()
+    C-->>O: Price Data
+    O-->>E: Validated Price
+
+    E->>E: Calculate Health Factor
+    Note over E: If HF >= 1
+    E->>D: mint(User, 1000)
+    D-->>U: Send DSC
+
+sequenceDiagram
+    participant U as User
+    participant E as DSCEngine
+    participant D as DSC Token
+    participant C as Collateral Token
+
+    U->>E: burnDsc(500)
+    E->>D: transferFrom(User, Engine, 500)
+    E->>D: burn(500)
+
+    U->>E: redeemCollateral(WETH, 0.5 ETH)
+    E->>E: Check Health Factor
+    E->>C: transfer(User, 0.5 ETH)
+
+sequenceDiagram
+    participant L as Liquidator
+    participant E as DSCEngine
+    participant U as Insolvent User
+    participant D as DSC Token
+    participant C as Collateral Token
+
+    L->>E: liquidate(User, DebtAmount)
+    E->>E: Check HF < 1
+
+    L->>D: transferFrom(Liquidator, Engine, DebtAmount)
+    E->>D: burn(DebtAmount)
+
+    E->>C: transfer(Liquidator, Collateral + 10% Bonus)
+    Note right of E: User debt reduced
+
+flowchart LR
+    A[Call staleCheckLatestRoundData] --> B{Seconds since Update?}
+    B -- > 3 Hours --> C[REVERT: OracleLib__StalePriceFeed]
+    B -- <= 3 Hours --> D[Return Valid Price]
+
+graph LR
+    Fuzzer[Foundry Fuzzer] -->|Random Inputs| Handler[Handler.t.sol]
+    Handler -->|Validates & Bounds| Engine[DSCEngine]
+    Engine -->|Results| Invariant[Invariants.t.sol]
+    Invariant -->|Checks| Asset{Collateral >= Supply?}
+    Asset -- Yes --> Pass[Test Pass]
+    Asset -- No --> Fail[Invariant Broken]

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant U as User
+    participant E as DSCEngine
+    participant D as DSC Token
+    participant C as Collateral Token
+
+    U->>E: burnDsc(500)
+    E->>D: transferFrom(User, Engine, 500)
+    E->>D: burn(500)
+
+    U->>E: redeemCollateral(WETH, 0.5 ETH)
+    E->>E: Check Health Factor
+    E->>C: transfer(User, 0.5 ETH)

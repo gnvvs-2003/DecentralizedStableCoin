@@ -1,0 +1,4 @@
+flowchart LR
+    A[Call staleCheckLatestRoundData] --> B{Seconds since Update?}
+    B -- > 3 Hours --> C[REVERT: OracleLib__StalePriceFeed]
+    B -- <= 3 Hours --> D[Return Valid Price]
